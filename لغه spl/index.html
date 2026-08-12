@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.lineicons.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.lineicons.com; script-src 'self' 'unsafe-inline';">
+    
+    <title>Enterprise SOC Analytics & Threat Hunting</title>
+    
+    <link rel="stylesheet" href="https://cdn.lineicons.com/4.0/lineicons.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* الوضع الافتراضي: Cyberpunk Dark (مبهر وقوي) */
+        :root {
+            --bg-deep: #050a15;
+            --surface: #0d1424;
+            --primary: #00ff88;
+            --cyan: #00e5ff;
+            --purple: #a855f7;
+            --danger: #ff4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(0, 229, 255, 0.15);
+            --glow: rgba(0, 229, 255, 0.2);
+            --input-bg: #000000;
+        }
+
+        /* وضع راحة العين: Soft Dark (مريح للشفتات الطويلة) */
+        body.soft-theme {
+            --bg-deep: #1e1e2e;
+            --surface: #282a36;
+            --primary: #50fa7b;
+            --cyan: #8be9fd;
+            --purple: #bd93f9;
+            --danger: #ff5555;
+            --text-main: #f8f8f2;
+            --text-muted: #6272a4;
+            --border: #44475a;
+            --glow: transparent;
+            --input-bg: #191a21;
+            background-image: none !important;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'Tajawal', sans-serif;
+            line-height: 1.8;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 255, 136, 0.03) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 229, 255, 0.04) 0%, transparent 40%);
+            background-attachment: fixed;
+            transition: all 0.3s ease;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 50px 20px; }
+
+        /* Theme Switcher Button */
+        .theme-switcher {
+            position: fixed; top: 20px; left: 20px; z-index: 1000;
+            background: var(--surface); border: 1px solid var(--cyan); color: var(--cyan);
+            padding: 10px 15px; border-radius: 30px; cursor: pointer;
+            font-family: 'Tajawal'; font-weight: bold; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 0 15px var(--glow); transition: 0.3s;
+        }
+        .theme-switcher:hover { background: var(--cyan); color: #000; }
+
+        header { text-align: center; margin-bottom: 40px; }
+        header h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 900; background: linear-gradient(135deg, #fff, var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+        
+        .platform-tabs { display: flex; justify-content: center; gap: 15px; margin-bottom: 40px; flex-wrap: wrap; }
+        .tab-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 12px 30px; border-radius: 30px; font-size: 1.1rem; font-weight: 700; font-family: 'Tajawal'; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 10px; }
+        .tab-btn.active { background: rgba(0, 229, 255, 0.1); border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 15px var(--glow); }
+
+        /* Accordion Style */
+        .acc-header { background: linear-gradient(90deg, var(--surface), rgba(0,0,0,0.2)); border: 1px solid var(--border); padding: 20px 30px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 1.4rem; font-weight: 900; color: #fff; transition: 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.3); margin-bottom: 15px; }
+        .acc-header:hover { border-color: var(--cyan); }
+        .acc-header i { color: var(--cyan); font-size: 1.8rem; }
+        .acc-body { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-out, padding 0.5s; }
+        .acc-body.active { max-height: 15000px; padding: 10px 0 30px 0; overflow: visible; }
+
+        /* General UI components */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 15px; }
+        .card-mini { background: rgba(0,0,0,0.3); padding: 20px; border-radius: 8px; border-right: 3px solid var(--cyan); border-left: 1px solid var(--border); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .card-mini h4 { color: #fff; margin-bottom: 10px; font-size: 1.2rem; }
+        .card-mini p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
+
+        .events-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-top: 15px; }
+        .event-box { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 15px; border-radius: 8px; text-align: center; border-bottom: 3px solid var(--primary); transition: 0.3s; }
+        .event-box:hover { transform: translateY(-3px); border-color: var(--cyan); }
+        .event-box h3 { color: var(--primary); font-size: 1.6rem; font-family: 'Fira Code', monospace; margin-bottom: 5px; }
+        .event-box p { font-size: 0.95rem; font-weight: bold; }
+
+        /* Code Cards */
+        .code-card { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 35px; overflow: hidden; transition: 0.3s; }
+        .cc-header { padding: 20px; border-bottom: 1px dashed var(--border); background: rgba(255,255,255,0.02); }
+        .cc-header h3 { color: var(--primary); font-size: 1.25rem; margin-bottom: 10px; }
+        .cc-importance { color: var(--text-muted); border-right: 3px solid var(--cyan); padding-right: 15px; }
+        .cc-body { padding: 25px; }
+
+        /* Dynamic Inputs */
+        .input-panel { background: rgba(0,0,0,0.5); padding: 15px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 15px; direction: ltr; border: 1px solid var(--border); }
+        .input-group { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 200px; }
+        .input-group label { color: var(--cyan); font-family: 'Fira Code', monospace; font-size: 0.85rem; font-weight: bold; text-transform: uppercase; }
+        .input-group input { background: var(--input-bg); border: 1px solid var(--border); color: var(--primary); padding: 10px 15px; border-radius: 6px; font-family: 'Fira Code'; outline: none; transition: 0.3s; width: 100%; }
+        .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,255,136,0.2); }
+
+        /* Terminal */
+        .terminal { background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; position: relative; direction: ltr; text-align: left; margin-bottom: 15px; }
+        .terminal pre { font-family: 'Fira Code', monospace; color: var(--text-main); font-size: 0.95rem; line-height: 1.7; white-space: pre-wrap; word-wrap: break-word; }
+        .terminal .spl-cmd { color: #ff7b72; font-weight: bold; }
+        .terminal .spl-pipe { color: #d2a8ff; font-weight: bold; font-size: 1.1rem; }
+        .copy-btn { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.1); color: #fff; border: 1px solid var(--border); padding: 5px 15px; border-radius: 5px; cursor: pointer; font-family: 'Tajawal'; font-weight: bold; transition: 0.3s; }
+        .copy-btn:hover { background: var(--cyan); color: #000; }
+
+        /* الشرح الدقيق للـ Flow */
+        .analysis-btn { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); width: 100%; padding: 12px; border-radius: 6px; cursor: pointer; font-family: 'Tajawal'; font-size: 1.1rem; font-weight: bold; display: flex; justify-content: center; align-items: center; gap: 10px; transition: 0.3s; }
+        .analysis-btn:hover { background: rgba(0, 229, 255, 0.1); }
+        .analysis-content { max-height: 0; overflow: hidden; transition: 0.4s; background: rgba(0, 0, 0, 0.2); border-radius: 6px; margin-top: 10px; }
+        .analysis-content.active { max-height: 3000px; padding: 30px; border: 1px solid var(--border); border-right: 4px solid var(--primary); }
+        
+        .flow-container { display: flex; flex-direction: column; gap: 15px; align-items: center; margin-top: 20px; }
+        .flow-item { text-align: center; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); width: 100%; max-width: 600px; transition: 0.3s; }
+        .flow-item:hover { border-color: var(--cyan); background: rgba(0, 229, 255, 0.05); transform: translateY(-2px); }
+        .flow-cmd { color: var(--primary); font-family: 'Fira Code', monospace; font-size: 1.2rem; font-weight: bold; margin-bottom: 5px; }
+        .flow-arrow { color: var(--text-muted); font-size: 1.5rem; margin: 5px 0; }
+        .flow-desc { color: #fff; font-size: 1.1rem; font-weight: 500; }
+
+    </style>
+</head>
+<body>
+
+    <!-- زر وضع راحة العين -->
+    <button class="theme-switcher" onclick="toggleTheme()">
+        <i class="lni lni-night"></i> <span>وضع راحة العين</span>
+    </button>
+
+    <div class="container">
+        
+        <header>
+            <h1>المنصة الشاملة لتحليل الـ SOC</h1>
+            <p style="color: var(--text-muted); font-size: 1.1rem;">دليلك المتكامل من فهم المعمارية (Architecture) إلى احتراف صيد التهديدات (Threat Hunting).</p>
+        </header>
+
+        <!-- Tabs -->
+        <div class="platform-tabs">
+            <button class="tab-btn active"><i class="lni lni-code-alt"></i> Splunk (SPL)</button>
+            <button class="tab-btn" style="opacity: 0.5;"><i class="lni lni-database"></i> Elastic (KQL) قريباً</button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- FOUNDATION 1: SIEM Architecture            -->
+        <!-- ========================================== -->
+        <div class="acc-header" onclick="toggleGeneric(this)">
+            <div><i class="lni lni-layers"></i> نظرة عميقة: ما هو الـ SIEM وكيف يعمل؟</div>
+            <i class="lni lni-chevron-down"></i>
+        </div>
+        <div class="acc-body">
+            <div style="padding: 0 15px;">
+                <p style="font-size: 1.05rem; margin-bottom: 20px;">الـ <strong>SIEM</strong> هو مركز القيادة في الـ SOC. وظيفته تجميع اللوجات (Logs) من آلاف الأجهزة في مكان واحد (Centralization) وربطها ببعض (Correlation).</p>
+                <div class="grid-3">
+                    <div class="card-mini">
+                        <h4><i class="lni lni-laptop"></i> الأجهزة (Endpoints)</h4>
+                        <p>نستخدم برنامج <strong>Universal Forwarder</strong> يُثبت على الويندوز/لينكس ليقرأ السجلات ويرسلها مشفرة.</p>
+                    </div>
+                    <div class="card-mini">
+                        <h4><i class="lni lni-network"></i> الشبكات (Network)</h4>
+                        <p>أجهزة الفايروول ترسل بياناتها عبر بروتوكول <strong>Syslog (Port 514)</strong> إلى سيرفر وسيط ثم للـ SIEM.</p>
+                    </div>
+                    <div class="card-mini">
+                        <h4><i class="lni lni-world"></i> المواقع (Web)</h4>
+                        <p>المواقع ترسل الأخطاء ومحاولات الحقن عبر <strong>HEC (HTTP Event Collector)</strong> في شكل JSON لحظياً.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- FOUNDATION 2: Event Codes Dictionary       -->
+        <!-- ========================================== -->
+        <div class="acc-header" onclick="toggleGeneric(this)">
+            <div><i class="lni lni-key"></i> الدليل السريع (Windows Event Codes)</div>
+            <i class="lni lni-chevron-down"></i>
+        </div>
+        <div class="acc-body">
+            <div class="events-grid" style="padding: 0 15px;">
+                <div class="event-box">
+                    <h3>4624</h3>
+                    <p>تسجيل دخول <strong>ناجح</strong></p>
+                </div>
+                <div class="event-box">
+                    <h3>4625</h3>
+                    <p>تسجيل دخول <strong>فاشل</strong></p>
+                </div>
+                <div class="event-box">
+                    <h3>4688</h3>
+                    <p>تشغيل <strong>عملية/برنامج</strong></p>
+                </div>
+                <div class="event-box">
+                    <h3>4720</h3>
+                    <p>إنشاء <strong>حساب جديد</strong></p>
+                </div>
+                <div class="event-box">
+                    <h3>1102</h3>
+                    <p><strong>مسح</strong> السجلات</p>
+                </div>
+                <div class="event-box">
+                    <h3>4740</h3>
+                    <p><strong>قفل</strong> الحساب (Lockout)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- FOUNDATION 3: SPL Anatomy (تشريح الـ SPL)  -->
+        <!-- ========================================== -->
+        <div class="acc-header" onclick="toggleGeneric(this)">
+            <div><i class="lni lni-book"></i> تشريح جُملة الـ SPL (المبادئ الأساسية)</div>
+            <i class="lni lni-chevron-down"></i>
+        </div>
+        <div class="acc-body">
+            <p style="color: var(--text-muted); margin-bottom: 15px; padding: 0 15px;">لغة Splunk تعمل بنظام خط الإنتاج (Pipeline) عبر تمرير البيانات وتصفيتها خطوة بخطوة.</p>
+
+            <!-- الكود المرئي -->
+            <div style="margin: 0 15px 25px 15px; display: flex; flex-wrap: wrap; gap: 10px; background: rgba(0,0,0,0.5); padding: 20px; border-radius: 8px; border: 1px dashed var(--cyan); direction: ltr; font-family: 'Fira Code', monospace; font-size: 1.1rem;">
+                <div style="background: rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 5px;"><span style="color:#ff7b72">index</span>=<span style="color:#a5d6ff">winlogbeat</span></div>
+                <div style="background: rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 5px;"><span style="color:#ff7b72">EventCode</span>=<span style="color:#a5d6ff">4625</span></div>
+                <div style="color:#d2a8ff; font-weight:bold; padding: 8px 0;">|</div>
+                <div style="background: rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 5px;"><span style="color:#7ee787">stats</span> <span style="color:#ff7b72">count by</span> <span style="color:#a5d6ff">src_ip</span></div>
+                <div style="color:#d2a8ff; font-weight:bold; padding: 8px 0;">|</div>
+                <div style="background: rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 5px;"><span style="color:#7ee787">where</span> <span style="color:#ff7b72">count</span> > <span style="color:#a5d6ff">10</span></div>
+            </div>
+
+            <!-- الشرح بالكروت الأفقية بدل الأسهم -->
+            <div class="grid-3" style="padding: 0 15px;">
+                <div class="card-mini">
+                    <h4 style="color: var(--primary); font-family: 'Fira Code', monospace;">index</h4>
+                    <p>فين أدور؟ (يُحدد اسم قاعدة البيانات التي نبحث فيها لتسريع البحث).</p>
+                </div>
+                <div class="card-mini">
+                    <h4 style="color: var(--primary); font-family: 'Fira Code', monospace;">EventCode</h4>
+                    <p>بدور على أنهي نوع Event؟ (تصفية البيانات من البداية لتقليل الحجم).</p>
+                </div>
+                <div class="card-mini">
+                    <h4 style="color: var(--primary); font-family: 'Fira Code', monospace;">| (The Pipe)</h4>
+                    <p>أنبوب التمرير: خُد النتيجة الحالية، ومررها للأمر التالي لمعالجتها.</p>
+                </div>
+                <div class="card-mini">
+                    <h4 style="color: var(--primary); font-family: 'Fira Code', monospace;">stats</h4>
+                    <p>دالة الإحصائيات (مثل: عدّ، جمع، متوسط) لترتيب البيانات الخام في جدول.</p>
+                </div>
+                <div class="card-mini">
+                    <h4 style="color: var(--primary); font-family: 'Fira Code', monospace;">where</h4>
+                    <p>فلترة النتائج النهائية بناءً على شرط رياضي معين (مثل: الأكبر من 10).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- CATEGORY 1: Endpoints (الأجهزة)            -->
+        <!-- ========================================== -->
+        <div class="acc-header" onclick="toggleGeneric(this)">
+            <div><i class="lni lni-laptop"></i> 1. الأجهزة (Endpoints)</div>
+            <i class="lni lni-chevron-down"></i>
+        </div>
+        <div class="acc-body active"> <!-- مفتوح افتراضياً -->
+
+            <!-- Code 1.1 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>1. أكثر الـ IPs التي تقوم بمحاولات دخول فاشلة (Brute Force)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> ده أكتر أمر هتستخدمه في الـ SOC. بيوريك مين بيحاول يخمن باسوردات ويستهدف أنظمتك.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="winlogbeat" class="inp" data-target=".c1-idx">
+                        </div>
+                        <div class="input-group">
+                            <label>THRESHOLD (عدد المحاولات):</label>
+                            <input type="number" value="10" class="inp" data-target=".c1-thr">
+                        </div>
+                    </div>
+                    
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="c1-idx">winlogbeat</span> EventCode=4625 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Failed_Attempts values(TargetUserName) as Users dc(TargetUserName) as Unique_Users by src_ip 
+<span class="spl-pipe">|</span> <span class="spl-cmd">where</span> Failed_Attempts > <span class="c1-thr">10</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Failed_Attempts 
+<span class="spl-pipe">|</span> <span class="spl-cmd">iplocation</span> src_ip 
+<span class="spl-pipe">|</span> <span class="spl-cmd">table</span> src_ip, Failed_Attempts, Unique_Users, Users, Country, City</pre>
+                    </div>
+                    
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <h4 style="text-align: center; color: var(--cyan); margin-bottom: 20px;">ماذا يفعل هذا الكود؟</h4>
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index</div><div class="flow-arrow">↓</div><div class="flow-desc">فين أدور؟</div></div>
+                            <div class="flow-item"><div class="flow-cmd">EventCode=4625</div><div class="flow-arrow">↓</div><div class="flow-desc">بدور على أحداث Login Failed</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats</div><div class="flow-arrow">↓</div><div class="flow-desc">اعمل إحصائيات للبيانات دي</div></div>
+                            <div class="flow-item"><div class="flow-cmd">count</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ كل الـ Events الفاشلة</div></div>
+                            <div class="flow-item"><div class="flow-cmd">values</div><div class="flow-arrow">↓</div><div class="flow-desc">هات أسماء الحسابات اللي اتعمل عليها الهجوم</div></div>
+                            <div class="flow-item"><div class="flow-cmd">dc</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ الحسابات المختلفة (عشان نكتشف الـ Password Spraying)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">by src_ip</div><div class="flow-arrow">↓</div><div class="flow-desc">اعمل الإحصائيات دي لكل IP لوحده</div></div>
+                            <div class="flow-item"><div class="flow-cmd">where</div><div class="flow-arrow">↓</div><div class="flow-desc">فلتر النتائج اللي عدت الـ Threshold بس</div></div>
+                            <div class="flow-item"><div class="flow-cmd">sort -</div><div class="flow-arrow">↓</div><div class="flow-desc">رتّب النتائج من الأكبر للأصغر</div></div>
+                            <div class="flow-item"><div class="flow-cmd">iplocation</div><div class="flow-arrow">↓</div><div class="flow-desc">هات الموقع الجغرافي للـ IP</div></div>
+                            <div class="flow-item"><div class="flow-cmd">table</div><div class="flow-arrow">↓</div><div class="flow-desc">حدد الأعمدة النظيفة اللي هتظهر في الجدول النهائي</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 1.2 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>2. أكثر الأجهزة التي تم تسجيل الدخول عليها بنجاح</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيوريك الأجهزة والمستخدمين الأكثر نشاطًا للتحقيقات اليومية.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="winlogbeat" class="inp" data-target=".c2-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="c2-idx">winlogbeat</span> EventCode=4624 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Successful_Logons by ComputerName, TargetUserName 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Successful_Logons 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 20</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index</div><div class="flow-arrow">↓</div><div class="flow-desc">فين أدور؟</div></div>
+                            <div class="flow-item"><div class="flow-cmd">EventCode=4624</div><div class="flow-arrow">↓</div><div class="flow-desc">بدور على أحداث الدخول الناجح</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ مرات الدخول</div></div>
+                            <div class="flow-item"><div class="flow-cmd">by ComputerName, TargetUserName</div><div class="flow-arrow">↓</div><div class="flow-desc">اعمل العد ده بناءً على اسم الجهاز واسم المستخدم مع بعض</div></div>
+                            <div class="flow-item"><div class="flow-cmd">sort -</div><div class="flow-arrow">↓</div><div class="flow-desc">رتب النتائج من الأكبر للأصغر (الأكثر نشاطاً أولاً)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">head 20</div><div class="flow-arrow">↓</div><div class="flow-desc">هات أول 20 نتيجة بس عشان الأداء ميبقاش بطيء</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 1.3 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>3. الدخول من أماكن مستحيلة جغرافياً (Impossible Travel)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيكتشف لو حساب واحد دخل من دول مختلفة. من أكتر العلامات اللي بتبين حساب مخترق.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="winlogbeat" class="inp" data-target=".c3-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="c3-idx">winlogbeat</span> EventCode=4624 
+<span class="spl-pipe">|</span> <span class="spl-cmd">iplocation</span> src_ip 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> dc(Country) as Countries_Count values(Country) as Countries by TargetUserName 
+<span class="spl-pipe">|</span> <span class="spl-cmd">where</span> Countries_Count > 1 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Countries_Count</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index & EventCode=4624</div><div class="flow-arrow">↓</div><div class="flow-desc">هاتلي سجلات الدخول الناجح</div></div>
+                            <div class="flow-item"><div class="flow-cmd">iplocation src_ip</div><div class="flow-arrow">↓</div><div class="flow-desc">ترجم الـ IP لدولة ومدينة قبل ما نعمل أي إحصائيات</div></div>
+                            <div class="flow-item"><div class="flow-cmd">dc(Country)</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ الدول (المختلفة) اللي ظهرت</div></div>
+                            <div class="flow-item"><div class="flow-cmd">values(Country)</div><div class="flow-arrow">↓</div><div class="flow-desc">اكتبلي أسامي الدول دي إيه بالظبط</div></div>
+                            <div class="flow-item"><div class="flow-cmd">by TargetUserName</div><div class="flow-arrow">↓</div><div class="flow-desc">نَفّذ الإحصائيات دي لكل مستخدم لوحده</div></div>
+                            <div class="flow-item"><div class="flow-cmd">where Countries_Count > 1</div><div class="flow-arrow">↓</div><div class="flow-desc">فلتر! اعرضلي بس اللي دخل من (أكتر من دولة) في نفس الوقت</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 1.4 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>4. أكثر العمليات تنفيذاً (Process Creation)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيوريك أنهي برامج بتتنفذ أكتر. مفيد لاكتشاف الـ PowerShell أو الـ CMD الخبيث.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="winlogbeat" class="inp" data-target=".c4-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="c4-idx">winlogbeat</span> EventCode=4688 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Times_Executed by NewProcessName, ComputerName 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Times_Executed 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 25</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index & EventCode=4688</div><div class="flow-arrow">↓</div><div class="flow-desc">هاتلي أحداث "إنشاء برامج/عمليات جديدة" في النظام</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ مرات التشغيل</div></div>
+                            <div class="flow-item"><div class="flow-cmd">by NewProcessName, ComputerName</div><div class="flow-arrow">↓</div><div class="flow-desc">لكل اسم برنامج ولكل جهاز</div></div>
+                            <div class="flow-item"><div class="flow-cmd">head 25</div><div class="flow-arrow">↓</div><div class="flow-desc">اعرض أعلى 25 برنامج شغالين عشان نكتشف أي برامج غريبة في القمة</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 1.5 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>5. المستخدمين اللي اتعملهم Lockout (قفل الحساب)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيوريك مين اتقفل حسابه بسبب محاولات فاشلة كتير. مهم في التحقيقات لتحديد المستهدف.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="winlogbeat" class="inp" data-target=".c5-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="c5-idx">winlogbeat</span> EventCode=4740 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Lockout_Count by TargetUserName, ComputerName 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Lockout_Count</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index & EventCode=4740</div><div class="flow-arrow">↓</div><div class="flow-desc">هاتلي أحداث "قفل الحسابات" من الـ Active Directory</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ كام مرة الحساب اتقفل</div></div>
+                            <div class="flow-item"><div class="flow-cmd">by TargetUserName, ComputerName</div><div class="flow-arrow">↓</div><div class="flow-desc">عشان نعرف اسم المستخدم المقفول واسم الجهاز اللي اتسبب في القفل ده</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- CATEGORY 2: Network (الشبكات)              -->
+        <!-- ========================================== -->
+        <div class="acc-header" onclick="toggleGeneric(this)">
+            <div><i class="lni lni-network"></i> 2. الشبكات (Network)</div>
+            <i class="lni lni-chevron-down"></i>
+        </div>
+        <div class="acc-body">
+
+            <!-- Code 2.1 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>1. أكثر الـ IPs اللي بتولد ترافيك (Top Talkers)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> أول حاجة بتبص عليها لما يكون فيه شك في تسريب بيانات للخارج (Data Exfiltration).</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX / SOURCETYPE:</label>
+                            <input type="text" value="firewall OR index=network" class="inp" data-target=".n1-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="n1-idx">firewall OR index=network</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Connections sum(bytes_out) as Bytes_Out by src_ip 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Connections 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 20 
+<span class="spl-pipe">|</span> <span class="spl-cmd">iplocation</span> src_ip</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index=firewall</div><div class="flow-arrow">↓</div><div class="flow-desc">دور في لوجات جدار الحماية أو الشبكة</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ كمية الاتصالات اللي حصلت</div></div>
+                            <div class="flow-item"><div class="flow-cmd">sum(bytes_out)</div><div class="flow-arrow">↓</div><div class="flow-desc">اجمع حجم البيانات اللي (خرجت) من الشبكة عشان نكشف التسريب</div></div>
+                            <div class="flow-item"><div class="flow-cmd">by src_ip</div><div class="flow-arrow">↓</div><div class="flow-desc">لكل IP داخلي عندنا</div></div>
+                            <div class="flow-item"><div class="flow-cmd">head 20 & iplocation</div><div class="flow-arrow">↓</div><div class="flow-desc">هات أعلى 20 جهاز بيسحبوا نت، وحدد مكانهم</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 2.2 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>2. المحاولات اللي الـ Firewall رفضها</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيوريك مين بيعمل Scan على الشبكة أو بيحاول يوصل لحاجات ممنوعة.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="firewall" class="inp" data-target=".n2-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="n2-idx">firewall</span> action=denied OR action=block OR action=drop 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Denied by src_ip, dest_ip, dest_port 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Denied 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 25</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">action=denied OR block OR drop</div><div class="flow-arrow">↓</div><div class="flow-desc">فلتر اللوجات للاتصالات اللي الـ Firewall طردها ومنعها فقط</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ مرات المنع</div></div>
+                            <div class="flow-item"><div class="flow-cmd">by src_ip, dest_ip, dest_port</div><div class="flow-arrow">↓</div><div class="flow-desc">حدد (مين) حاول يوصل لـ (فين) وعلى أنهي (بورت)</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 2.3 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>3. أكثر البورتات استخدامًا</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> لو لقيت بورت غريب (زي 4444 بتاع Metasploit) طالع فوق، ده Red Flag عظيم.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="firewall OR index=network" class="inp" data-target=".n3-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="n3-idx">firewall OR index=network</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Connections by dest_port 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Connections 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 20</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">stats count by dest_port</div><div class="flow-arrow">↓</div><div class="flow-desc">لم كل الاتصالات وعدها بناءً على البورت الهدف</div></div>
+                            <div class="flow-item"><div class="flow-cmd">sort - & head 20</div><div class="flow-arrow">↓</div><div class="flow-desc">هات أكتر 20 بورت شغالين في الشبكة عشان نشوف لو فيهم حاجة مش طبيعية</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 2.4 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>4. أكثر النطاقات المطلوبة (DNS Queries)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> مفيد جدًا لاكتشاف دومينز مشبوهة أو C2 (سيرفرات تحكم المخترقين).</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="dns OR sourcetype=*dns*" class="inp" data-target=".n4-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="n4-idx">dns OR sourcetype=*dns*</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Queries by query 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Queries 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 20</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index=dns</div><div class="flow-arrow">↓</div><div class="flow-desc">دور في سجلات الـ DNS (سجل طلبات المواقع)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count by query</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ كام مرة اتطلب كل (دومين/موقع)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">head 20</div><div class="flow-arrow">↓</div><div class="flow-desc">هات المواقع الأكثر طلباً لاصطياد الدومينات العشوائية اللي بتعملها الفيروسات</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- CATEGORY 3: Web (المواقع والتطبيقات)       -->
+        <!-- ========================================== -->
+        <div class="acc-header" onclick="toggleGeneric(this)">
+            <div><i class="lni lni-world"></i> 3. المواقع والتطبيقات (Web)</div>
+            <i class="lni lni-chevron-down"></i>
+        </div>
+        <div class="acc-body">
+
+            <!-- Code 3.1 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>1. أكثر الصفحات زيارة (Top Hits)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيوريك أنهي صفحات عليها ضغط لاكتشاف أي مسارات حساسة بتتزار فجأة.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="web OR sourcetype=*access*" class="inp" data-target=".w1-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="w1-idx">web OR sourcetype=*access*</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Hits by uri_path 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Hits 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 20</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">index=web</div><div class="flow-arrow">↓</div><div class="flow-desc">دور في لوجات سيرفرات الويب (Apache/IIS)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count by uri_path</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ الزيارات بناءً على مسار الصفحة (مثلاً /login.php)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">head 20</div><div class="flow-arrow">↓</div><div class="flow-desc">اعرض الصفحات الأكثر زيارة</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 3.2 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>2. أكثر الـ IPs اللي بتضرب الموقع</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيوريك مين بيهاجم الموقع، وبيكشف هجمات الـ DDoS او الـ Scanners.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="web OR sourcetype=*access*" class="inp" data-target=".w2-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="w2-idx">web OR sourcetype=*access*</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Requests by src_ip 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Requests 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 20 
+<span class="spl-pipe">|</span> <span class="spl-cmd">iplocation</span> src_ip</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">stats count by src_ip</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ كام طلب (Request) وصل من كل IP لوحده</div></div>
+                            <div class="flow-item"><div class="flow-cmd">head 20 & iplocation</div><div class="flow-arrow">↓</div><div class="flow-desc">هات أكتر 20 IP عملوا طلبات، وحدد دولتهم للـ Block list</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 3.3 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>3. أخطاء الويب (4xx و 5xx)</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيكشف محاولات فحص ثغرات الموقع (Scanning) أو استغلال أدى لتعطل الصفحة.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="web OR sourcetype=*access*" class="inp" data-target=".w3-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="w3-idx">web OR sourcetype=*access*</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">where</span> status >= 400 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Errors by status, uri_path, src_ip 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Errors 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 30</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">where status >= 400</div><div class="flow-arrow">↓</div><div class="flow-desc">تجاهل الزيارات السليمة (200)، وهات الأخطاء بس زي (404 و 500)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count by status, uri_path, src_ip</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ الأخطاء بناءً على نوع الخطأ والصفحة والـ IP اللي اتسبب فيه</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 3.4 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>4. محاولات تسجيل الدخول الفاشلة على الموقع</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> ممتاز لاكتشاف Brute Force و Credential Stuffing على صفحات اللوجين.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="web OR sourcetype=*access*" class="inp" data-target=".w4-idx">
+                        </div>
+                        <div class="input-group">
+                            <label>THRESHOLD:</label>
+                            <input type="number" value="5" class="inp" data-target=".w4-thr">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="w4-idx">web OR sourcetype=*access*</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">where</span> status=401 OR status=403 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Failed_Logins by src_ip, uri_path 
+<span class="spl-pipe">|</span> <span class="spl-cmd">where</span> Failed_Logins > <span class="w4-thr">5</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Failed_Logins 
+<span class="spl-pipe">|</span> <span class="spl-cmd">iplocation</span> src_ip</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">where status=401 OR 403</div><div class="flow-arrow">↓</div><div class="flow-desc">أكواد الويب اللي بتظهر لما حد يكتب باسورد غلط (Unauthorized)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">stats count by src_ip, uri_path</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ مرات الفشل لكل IP وعلى أنهي صفحة بالظبط</div></div>
+                            <div class="flow-item"><div class="flow-cmd">where Failed_Logins > 5</div><div class="flow-arrow">↓</div><div class="flow-desc">فلتر! لو الفشل عدى 5 مرات من نفس الشخص اعرضهولي فوراً</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code 3.5 -->
+            <div class="code-card">
+                <div class="cc-header">
+                    <h3>5. أكثر الـ User-Agents استخدامًا</h3>
+                    <div class="cc-importance"><b>ليه مهم؟</b> بيوريك لو في أدوات أو بوتات (Bots) غريبة بتضرب الموقع، لأن المتصفح العادي معروف.</div>
+                </div>
+                <div class="cc-body">
+                    <div class="input-panel">
+                        <div class="input-group">
+                            <label>INDEX NAME:</label>
+                            <input type="text" value="web OR sourcetype=*access*" class="inp" data-target=".w5-idx">
+                        </div>
+                    </div>
+                    <div class="terminal">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><span class="spl-cmd">index</span>=<span class="w5-idx">web OR sourcetype=*access*</span> 
+<span class="spl-pipe">|</span> <span class="spl-cmd">stats</span> count as Requests by useragent 
+<span class="spl-pipe">|</span> <span class="spl-cmd">sort</span> - Requests 
+<span class="spl-pipe">|</span> <span class="spl-cmd">head</span> 15</pre>
+                    </div>
+                    <button class="analysis-btn" onclick="toggleGeneric(this)"><i class="lni lni-microscope"></i> التحليل الفني الدقيق للكود</button>
+                    <div class="analysis-content">
+                        <div class="flow-container">
+                            <div class="flow-item"><div class="flow-cmd">stats count by useragent</div><div class="flow-arrow">↓</div><div class="flow-desc">عدّ الطلبات بناءً على بصمة المتصفح (Chrome, Firefox, Nmap, curl)</div></div>
+                            <div class="flow-item"><div class="flow-cmd">head 15</div><div class="flow-arrow">↓</div><div class="flow-desc">اعرض أعلى بصمات عشان لو في أداة اختراق آلية بتتصدر القائمة نعرفها</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        "use strict";
+
+        // Theme Switcher Logic
+        function toggleTheme() {
+            document.body.classList.toggle('soft-theme');
+            const themeBtn = document.querySelector('.theme-switcher');
+            if (document.body.classList.contains('soft-theme')) {
+                themeBtn.innerHTML = '<i class="lni lni-sun"></i> <span>الوضع الافتراضي</span>';
+                themeBtn.style.background = '#8be9fd';
+                themeBtn.style.color = '#000';
+            } else {
+                themeBtn.innerHTML = '<i class="lni lni-night"></i> <span>وضع راحة العين</span>';
+                themeBtn.style.background = '#0d1424';
+                themeBtn.style.color = '#00e5ff';
+            }
+        }
+
+        // Dynamic Input Syncing
+        const inputs = document.querySelectorAll('.inp');
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                const targetClass = this.getAttribute('data-target');
+                const val = this.value.trim() || "[EMPTY]";
+                document.querySelectorAll(targetClass).forEach(el => { el.textContent = val; });
+            });
+        });
+
+        // Safe Copy Code
+        function copyCode(btn) {
+            const preElement = btn.nextElementSibling;
+            if(!preElement) return;
+            
+            navigator.clipboard.writeText(preElement.textContent).then(() => {
+                const originalText = btn.innerText;
+                btn.innerText = 'Copied!';
+                btn.style.background = 'var(--cyan)';
+                btn.style.color = '#000';
+                
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.background = 'rgba(255,255,255,0.1)';
+                    btn.style.color = '#fff';
+                }, 2000);
+            });
+        }
+
+        // Accordion Toggle Logic
+        function toggleGeneric(element) {
+            const body = element.nextElementSibling;
+            const icon = element.querySelector('.lni-chevron-down, .lni-chevron-up');
+            
+            if(body.classList.contains('active')) {
+                body.classList.remove('active');
+                if(icon) { icon.classList.remove('lni-chevron-up'); icon.classList.add('lni-chevron-down'); }
+            } else {
+                body.classList.add('active');
+                if(icon) { icon.classList.remove('lni-chevron-down'); icon.classList.add('lni-chevron-up'); }
+            }
+        }
+    </script>
+</body>
+</html>
